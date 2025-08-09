@@ -1,0 +1,22 @@
+# Requirements for PyPI Package Maker
+# A GUI tool for creating and publishing Python packages
+
+# GUI Framework
+wxPython>=4.2.0
+
+# Package building and publishing
+build>=0.10.0
+twine>=4.0.0
+setuptools>=65.0.0
+wheel>=0.38.0
+
+# Executable building
+PyInstaller>=5.6.0
+
+# Dependency analysis
+pipreqs>=0.4.11
+
+# File and path handling (included in standard library, but listed for completeness)
+
+# Additional utilities
+packaging>=21.0 
