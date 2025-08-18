@@ -147,8 +147,26 @@ Categories=Development;
         return False
 
 
-def main():
+def install_main():
     """Main installation function"""
+    import argparse
+    
+    parser = argparse.ArgumentParser(
+        description='Installation script for PyPI Package Maker',
+        prog='install'
+    )
+    
+    parser.add_argument('--check-only', action='store_true',
+                       help='Only check system requirements, do not install')
+    parser.add_argument('--no-shortcut', action='store_true',
+                       help='Skip desktop shortcut creation')
+    parser.add_argument('--force-install', action='store_true',
+                       help='Force install requirements even if checks fail')
+    parser.add_argument('--version', action='version',
+                       version='PyPI Package Maker Installer 1.0.0')
+    
+    args = parser.parse_args()
+    
     print("🚀 PyPI Package Maker Installation")
     print("=" * 40)
     print()
@@ -171,8 +189,15 @@ def main():
 
     print()
 
+    # If check-only mode, stop here
+    if args.check_only:
+        print("📊 Check Summary")
+        print("=" * 15)
+        print(f"Checks passed: {checks_passed}/{total_checks}")
+        return 0 if checks_passed == total_checks else 1
+
     # If basic checks pass, install requirements
-    if checks_passed == total_checks:
+    if checks_passed == total_checks or args.force_install:
         if install_requirements():
             checks_passed += 1
         total_checks += 1
@@ -203,20 +228,27 @@ def main():
         print()
         print("To start the application, run:")
         print("  python main.py")
+        print("  python -m pypi_package_maker gui")
         print()
 
         # Optional desktop shortcut
-        response = input("Create desktop shortcut? (y/n): ").lower().strip()
-        if response in ['y', 'yes']:
-            create_desktop_shortcut()
+        if not args.no_shortcut:
+            try:
+                response = input("Create desktop shortcut? (y/n): ").lower().strip()
+                if response in ['y', 'yes']:
+                    create_desktop_shortcut()
+            except (KeyboardInterrupt, EOFError):
+                print("\nSkipping desktop shortcut creation")
 
     else:
         print("❌ Installation incomplete")
         print("Please resolve the issues above and try again")
+        if not args.force_install:
+            print("Or use --force-install to install anyway")
         return 1
 
     return 0
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(install_main())

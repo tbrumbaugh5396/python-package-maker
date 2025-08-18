@@ -307,3 +307,136 @@ class RequirementsGenerator:
         except Exception as e:
             print(f"Error updating setup.py: {e}")
             return False
+
+
+def main():
+    """Main function for standalone script usage"""
+    import argparse
+    
+    parser = argparse.ArgumentParser(
+        description='Generate requirements.txt from Python project dependencies',
+        prog='requirements_generator'
+    )
+    
+    subparsers = parser.add_subparsers(dest='command', help='Available commands')
+    
+    # Generate requirements command
+    generate_parser = subparsers.add_parser('generate', help='Generate requirements.txt file')
+    generate_parser.add_argument('--project-dir', default='.', 
+                                help='Project directory to scan (default: current directory)')
+    generate_parser.add_argument('--freeze', action='store_true',
+                                help='Freeze versions with == instead of >=')
+    generate_parser.add_argument('--dev', action='store_true',
+                                help='Include development dependencies')
+    
+    # Scan command
+    scan_parser = subparsers.add_parser('scan', help='Scan and display dependencies without generating file')
+    scan_parser.add_argument('--project-dir', default='.', 
+                            help='Project directory to scan (default: current directory)')
+    scan_parser.add_argument('--dev', action='store_true',
+                            help='Include development dependencies')
+    
+    # Create dev requirements command
+    dev_parser = subparsers.add_parser('create-dev', help='Create requirements-dev.txt file')
+    dev_parser.add_argument('--project-dir', default='.', 
+                           help='Project directory (default: current directory)')
+    
+    # Update setup.py command
+    update_parser = subparsers.add_parser('update-setup', help='Update setup.py with requirements')
+    update_parser.add_argument('--project-dir', default='.', 
+                              help='Project directory (default: current directory)')
+    
+    args = parser.parse_args()
+    
+    if not args.command:
+        parser.print_help()
+        return 1
+    
+    # Create generator
+    generator = RequirementsGenerator()
+    
+    if args.command == 'scan':
+        print(f"🔍 Scanning dependencies in: {Path(args.project_dir).resolve()}")
+        
+        try:
+            dependencies = generator.scan_dependencies(args.project_dir, args.dev)
+            
+            if dependencies:
+                print(f"\n✅ Found {len(dependencies)} dependencies:")
+                print("-" * 50)
+                for package, version in sorted(dependencies.items()):
+                    print(f"{package:30} {version}")
+                print("-" * 50)
+            else:
+                print("ℹ️  No external dependencies found")
+            
+            return 0
+        except Exception as e:
+            print(f"❌ Error scanning dependencies: {e}")
+            return 1
+    
+    elif args.command == 'generate':
+        print(f"🚀 Generating requirements.txt for: {Path(args.project_dir).resolve()}")
+        print(f"Freeze versions: {'Yes' if args.freeze else 'No'}")
+        print(f"Include dev deps: {'Yes' if args.dev else 'No'}")
+        
+        success = generator.generate_requirements(
+            args.project_dir,
+            freeze_versions=args.freeze,
+            include_dev=args.dev
+        )
+        
+        if success:
+            req_file = Path(args.project_dir) / "requirements.txt"
+            print(f"✅ requirements.txt generated successfully: {req_file.resolve()}")
+            
+            # Show contents
+            try:
+                with open(req_file, 'r') as f:
+                    lines = f.readlines()
+                print(f"\n📄 Generated {len([l for l in lines if l.strip() and not l.startswith('#')])} requirements:")
+                print("-" * 50)
+                for line in lines:
+                    if line.strip() and not line.startswith('#'):
+                        print(line.strip())
+                print("-" * 50)
+            except Exception:
+                pass
+            
+            return 0
+        else:
+            print("❌ Failed to generate requirements.txt!")
+            return 1
+    
+    elif args.command == 'create-dev':
+        print(f"🚀 Creating requirements-dev.txt for: {Path(args.project_dir).resolve()}")
+        
+        success = generator.create_dev_requirements(args.project_dir)
+        
+        if success:
+            dev_file = Path(args.project_dir) / "requirements-dev.txt"
+            print(f"✅ requirements-dev.txt created successfully: {dev_file.resolve()}")
+            return 0
+        else:
+            print("❌ Failed to create requirements-dev.txt!")
+            return 1
+    
+    elif args.command == 'update-setup':
+        print(f"🚀 Updating setup.py with requirements from: {Path(args.project_dir).resolve()}")
+        
+        success = generator.update_setup_py_requirements(args.project_dir)
+        
+        if success:
+            setup_file = Path(args.project_dir) / "setup.py"
+            print(f"✅ setup.py updated successfully: {setup_file.resolve()}")
+            return 0
+        else:
+            print("❌ Failed to update setup.py!")
+            return 1
+    
+    return 0
+
+
+if __name__ == "__main__":
+    import sys
+    sys.exit(main())

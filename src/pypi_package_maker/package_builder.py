@@ -621,3 +621,85 @@ recursive-exclude * *.py[co]
         # Remove underscores and hyphens, capitalize each word
         parts = package_name.replace('_', ' ').replace('-', ' ').split()
         return ''.join(word.capitalize() for word in parts)
+
+
+def main():
+    """Main function for standalone script usage"""
+    import argparse
+    
+    parser = argparse.ArgumentParser(
+        description='Create Python package structure',
+        prog='package_builder'
+    )
+    
+    parser.add_argument('name', help='Package name')
+    parser.add_argument('--version', default='0.1.0', help='Package version (default: 0.1.0)')
+    parser.add_argument('--author', help='Package author name')
+    parser.add_argument('--email', help='Author email address')
+    parser.add_argument('--description', help='Package description')
+    parser.add_argument('--url', help='Package URL (e.g., GitHub repository)')
+    parser.add_argument('--license', default='MIT', 
+                       choices=['MIT', 'Apache-2.0', 'GPL-3.0', 'BSD-3-Clause'],
+                       help='License type (default: MIT)')
+    parser.add_argument('--output-dir', default='.', 
+                       help='Output directory (default: current directory)')
+    
+    args = parser.parse_args()
+    
+    # Validate required fields
+    if not args.author:
+        args.author = input("Author name: ").strip() or "Your Name"
+    
+    if not args.email:
+        args.email = input("Author email: ").strip() or "your.email@example.com"
+    
+    if not args.description:
+        args.description = input(f"Package description: ").strip() or f"A Python package called {args.name}"
+    
+    if not args.url:
+        args.url = f"https://github.com/yourusername/{args.name}"
+    
+    # Create package info dictionary
+    package_info = {
+        'name': args.name,
+        'version': args.version,
+        'author': args.author,
+        'email': args.email,
+        'description': args.description,
+        'url': args.url,
+        'license': args.license,
+        'output_dir': args.output_dir
+    }
+    
+    # Create builder and create package
+    builder = PackageBuilder()
+    
+    print("🚀 Creating Python package structure...")
+    print(f"Package name: {args.name}")
+    print(f"Version: {args.version}")
+    print(f"Author: {args.author}")
+    print(f"Email: {args.email}")
+    print(f"Description: {args.description}")
+    print(f"License: {args.license}")
+    print(f"Output directory: {args.output_dir}")
+    print()
+    
+    success = builder.create_package(package_info)
+    
+    if success:
+        print("\n✅ Package structure created successfully!")
+        print(f"\nNext steps:")
+        print(f"1. cd {Path(args.output_dir) / args.name.lower().replace('-', '_')}")
+        print(f"2. pip install -e .[dev]")
+        print(f"3. Edit the source files")
+        print(f"4. Run tests with: pytest")
+        print(f"5. Build package with: python -m build")
+        return 0
+    else:
+        print("\n❌ Failed to create package structure!")
+        return 1
+
+
+if __name__ == "__main__":
+    import sys
+    sys.exit(main())

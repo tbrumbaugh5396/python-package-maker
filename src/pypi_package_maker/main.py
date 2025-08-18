@@ -9,11 +9,19 @@ import sys
 import threading
 from pathlib import Path
 
-# Import our custom modules (will create these next)
-from package_builder import PackageBuilder
-from pypi_publisher import PyPIPublisher
-from requirements_generator import RequirementsGenerator
-from executable_builder import ExecutableBuilder
+# Import our custom modules - handle both standalone and package usage
+try:
+    # Try relative imports first (when run as part of package)
+    from .package_builder import PackageBuilder
+    from .pypi_publisher import PyPIPublisher
+    from .requirements_generator import RequirementsGenerator
+    from .executable_builder import ExecutableBuilder
+except ImportError:
+    # Fall back to absolute imports (when run as standalone script)
+    from package_builder import PackageBuilder
+    from pypi_publisher import PyPIPublisher
+    from requirements_generator import RequirementsGenerator
+    from executable_builder import ExecutableBuilder
 
 
 class MainFrame(wx.Frame):
@@ -697,6 +705,64 @@ class PyPIPackageMakerApp(wx.App):
         return True
 
 
+def main():
+    """Main function for standalone script usage"""
+    import argparse
+    
+    parser = argparse.ArgumentParser(
+        description='PyPI Package Maker - GUI tool for creating and publishing Python packages',
+        prog='main'
+    )
+    
+    parser.add_argument('--check-deps', action='store_true',
+                       help='Check if GUI dependencies (wxPython) are available')
+    parser.add_argument('--install-deps', action='store_true', 
+                       help='Install GUI dependencies if missing')
+    parser.add_argument('--version', action='version',
+                       version='PyPI Package Maker 1.0.0')
+    
+    args = parser.parse_args()
+    
+    if args.check_deps:
+        print("🔍 Checking GUI dependencies...")
+        try:
+            import wx
+            print("✅ wxPython is available")
+            print(f"   Version: {wx.version()}")
+            return 0
+        except ImportError:
+            print("❌ wxPython is not available")
+            print("   Install with: pip install wxPython")
+            return 1
+    
+    if args.install_deps:
+        print("📦 Installing GUI dependencies...")
+        try:
+            import subprocess
+            subprocess.check_call([sys.executable, "-m", "pip", "install", "wxPython"])
+            print("✅ wxPython installed successfully")
+            return 0
+        except subprocess.CalledProcessError as e:
+            print(f"❌ Failed to install wxPython: {e}")
+            return 1
+    
+    # Default: Launch GUI application
+    try:
+        import wx
+        print("🚀 Launching PyPI Package Maker GUI...")
+        app = PyPIPackageMakerApp()
+        app.MainLoop()
+        return 0
+    except ImportError:
+        print("❌ wxPython is not available")
+        print("   Install with: pip install wxPython")
+        print("   Or run: python main.py --install-deps")
+        return 1
+    except Exception as e:
+        print(f"❌ Error launching GUI: {e}")
+        return 1
+
+
 if __name__ == '__main__':
-    app = PyPIPackageMakerApp()
-    app.MainLoop()
+    import sys
+    sys.exit(main())

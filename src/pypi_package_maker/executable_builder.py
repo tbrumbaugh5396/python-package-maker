@@ -414,3 +414,68 @@ coll = COLLECT(
             info['pyinstaller_version'] = 'Not installed'
 
         return info
+
+
+def main():
+    """Main function for standalone script usage"""
+    import argparse
+    
+    parser = argparse.ArgumentParser(
+        description='Build executable from Python script using PyInstaller',
+        prog='executable_builder'
+    )
+    
+    parser.add_argument('script', help='Path to the main Python script')
+    parser.add_argument('--output-dir', help='Output directory for the executable')
+    parser.add_argument('--one-file', action='store_true', 
+                       help='Create a single file executable')
+    parser.add_argument('--no-console', action='store_true',
+                       help='Hide console window (Windows only)')
+    parser.add_argument('--icon', help='Path to icon file (.ico on Windows)')
+    parser.add_argument('--clean', action='store_true', default=True,
+                       help='Clean previous builds (default: True)')
+    
+    args = parser.parse_args()
+    
+    # Validate script file
+    script_path = Path(args.script)
+    if not script_path.exists():
+        print(f"❌ Error: Script file '{args.script}' does not exist")
+        return 1
+    
+    # Create options dictionary
+    options = {
+        'script': args.script,
+        'one_file': args.one_file,
+        'no_console': args.no_console,
+        'clean_build': args.clean,
+    }
+    
+    if args.output_dir:
+        options['output_dir'] = args.output_dir
+    
+    if args.icon:
+        options['icon'] = args.icon
+    
+    # Create builder and build executable
+    builder = ExecutableBuilder()
+    
+    print("🚀 Building executable with PyInstaller...")
+    print(f"Script: {args.script}")
+    print(f"One file: {'Yes' if args.one_file else 'No'}")
+    print(f"No console: {'Yes' if args.no_console else 'No'}")
+    print(f"Output directory: {args.output_dir or 'dist/'}")
+    print()
+    
+    success = builder.build_executable(options)
+    
+    if success:
+        print("\n✅ Executable built successfully!")
+        return 0
+    else:
+        print("\n❌ Failed to build executable!")
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

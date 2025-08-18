@@ -300,3 +300,131 @@ class PyPIPublisher:
         except Exception as e:
             log_callback(f"Error running command: {str(e)}")
             return False
+
+
+def main():
+    """Main function for standalone script usage"""
+    import argparse
+    import getpass
+    
+    parser = argparse.ArgumentParser(
+        description='Build and upload Python packages to PyPI',
+        prog='pypi_publisher'
+    )
+    
+    subparsers = parser.add_subparsers(dest='command', help='Available commands')
+    
+    # Build command
+    build_parser = subparsers.add_parser('build', help='Build distribution packages')
+    build_parser.add_argument('package_dir', help='Package directory to build')
+    
+    # Upload command
+    upload_parser = subparsers.add_parser('upload', help='Upload packages to PyPI')
+    upload_parser.add_argument('package_dir', help='Package directory containing dist/')
+    upload_parser.add_argument('--repository', 
+                              choices=['pypi', 'testpypi'], 
+                              default='testpypi',
+                              help='Repository to upload to (default: testpypi)')
+    upload_parser.add_argument('--username', help='PyPI username')
+    upload_parser.add_argument('--password', help='PyPI password/token')
+    
+    # Check command
+    check_parser = subparsers.add_parser('check', help='Check package before uploading')
+    check_parser.add_argument('package_dir', help='Package directory containing dist/')
+    
+    # Build and upload command
+    build_upload_parser = subparsers.add_parser('build-upload', help='Build and upload packages')
+    build_upload_parser.add_argument('package_dir', help='Package directory to build and upload')
+    build_upload_parser.add_argument('--repository', 
+                                     choices=['pypi', 'testpypi'], 
+                                     default='testpypi',
+                                     help='Repository to upload to (default: testpypi)')
+    build_upload_parser.add_argument('--username', help='PyPI username')
+    build_upload_parser.add_argument('--password', help='PyPI password/token')
+    
+    args = parser.parse_args()
+    
+    if not args.command:
+        parser.print_help()
+        return 1
+    
+    # Create publisher
+    publisher = PyPIPublisher()
+    
+    if args.command == 'build':
+        print(f"🚀 Building distribution for package in: {args.package_dir}")
+        success = publisher.build_distribution(args.package_dir)
+        
+        if success:
+            print("✅ Distribution built successfully!")
+            return 0
+        else:
+            print("❌ Failed to build distribution!")
+            return 1
+    
+    elif args.command == 'check':
+        print(f"🔍 Checking package in: {args.package_dir}")
+        success = publisher.check_package(args.package_dir)
+        
+        if success:
+            print("✅ Package check passed!")
+            return 0
+        else:
+            print("❌ Package check failed!")
+            return 1
+    
+    elif args.command in ['upload', 'build-upload']:
+        # Get credentials if not provided
+        username = args.username
+        password = args.password
+        
+        if not username:
+            username = input("PyPI username: ").strip()
+        
+        if not password:
+            password = getpass.getpass("PyPI password/token: ")
+        
+        if not username or not password:
+            print("❌ Username and password are required!")
+            return 1
+        
+        # Build first if needed
+        if args.command == 'build-upload':
+            print(f"🚀 Building distribution for package in: {args.package_dir}")
+            build_success = publisher.build_distribution(args.package_dir)
+            
+            if not build_success:
+                print("❌ Failed to build distribution!")
+                return 1
+            
+            print("✅ Distribution built successfully!")
+            print()
+        
+        # Upload
+        print(f"📤 Uploading to {args.repository}...")
+        success = publisher.upload_to_pypi(
+            args.package_dir,
+            args.repository,
+            username,
+            password
+        )
+        
+        if success:
+            print("✅ Package uploaded successfully!")
+            if args.repository == 'testpypi':
+                print("\n📝 You can install your package with:")
+                print("pip install --index-url https://test.pypi.org/simple/ YOUR_PACKAGE_NAME")
+            else:
+                print("\n📝 You can install your package with:")
+                print("pip install YOUR_PACKAGE_NAME")
+            return 0
+        else:
+            print("❌ Failed to upload package!")
+            return 1
+    
+    return 0
+
+
+if __name__ == "__main__":
+    import sys
+    sys.exit(main())
